@@ -1,0 +1,41 @@
+# The armor row: icons for the pieces worn, durability bars below half, nothing in creative mode.
+cmd time set 6000
+cmd difficulty peaceful
+cmd gamemode survival @a
+cmd tp @a 0.5 -60 0.5 -90 0
+cmd item replace entity @p armor.head with minecraft:diamond_helmet
+cmd item replace entity @p armor.chest with minecraft:iron_chestplate
+cmd item replace entity @p armor.legs with minecraft:golden_leggings
+cmd item replace entity @p armor.feet with minecraft:netherite_boots
+# every advancement now, so that no "advancement made" chat line covers the row later (chat fades after 10 s)
+cmd advancement grant @a everything
+wait 260
+java mod_loaded
+java armorhud_textures diamond
+
+# four new pieces: four icons, no bars
+java armorhud_mark
+wait 10
+java armorhud_drawn 4 0
+shot 01_new
+
+# worn down to 30 %: a bar under each
+java armorhud_wear 0.7
+wait 20
+java armorhud_drawn 4 4
+shot 02_worn
+
+# an elytra and no helmet: three icons, the row starts at the left
+cmd item replace entity @p armor.head with minecraft:air
+cmd item replace entity @p armor.chest with minecraft:elytra
+wait 20
+java armorhud_textures iron
+java armorhud_drawn 3 2
+shot 03_elytra
+
+# creative mode has no survival HUD
+cmd gamemode creative @a
+wait 10
+java armorhud_mark
+wait 10
+java armorhud_hidden

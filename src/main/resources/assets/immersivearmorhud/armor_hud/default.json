@@ -1,0 +1,23 @@
+{
+  "textures": {
+    "minecraft:diamond": "immersivearmorhud:diamond",
+    "betterend:thallasium": "immersivearmorhud:diamond",
+    "betterend:terminite": "immersivearmorhud:diamond",
+    "deeperdarker:resonarium": "immersivearmorhud:diamond",
+    "minecraft:netherite": "immersivearmorhud:netherite",
+    "minecraft:iron": "immersivearmorhud:iron",
+    "minecraft:chainmail": "immersivearmorhud:iron",
+    "minecraft:gold": "immersivearmorhud:gold",
+    "minecraft:leather": "immersivearmorhud:leather",
+    "minecraft:elytra": "immersivearmorhud:elytra",
+    "aether:zanite": "immersivearmorhud:zanite",
+    "aether:gravitite": "immersivearmorhud:gravitite",
+    "aether:phoenix": "immersivearmorhud:phoenix",
+    "aether:neptune": "immersivearmorhud:neptune",
+    "aether:valkyrie": "immersivearmorhud:valkyrie",
+    "aether:obsidian": "immersivearmorhud:obsidian",
+    "create:copper": "immersivearmorhud:copper_diving",
+    "create:netherite": "immersivearmorhud:netherite_diving",
+    "create:cardboard": "immersivearmorhud:cardboard"
+  }
+}

@@ -1,139 +1,120 @@
 package toni.immersivearmorhud;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.item.Item;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import toni.immersivearmorhud.foundation.ArmorHUDResourceListener;
 import toni.immersivearmorhud.foundation.config.AllConfigs;
-import toni.lib.utils.ColorUtils;
-import toni.lib.utils.VersionUtils;
 
-import java.util.Map;
+//? if >=26.1 {
+import net.minecraft.client.renderer.RenderPipelines;
+//?}
 
-#if mc >= 215
-import net.minecraft.client.renderer.RenderType;
-#else
-import net.minecraft.world.item.ArmorItem;
-#endif
-
-#if mc >= 211
-import net.minecraft.core.component.DataComponents;
-#endif
-
+/** Draws one 8x8 icon for each armor piece worn, in a row above the health (or food) bar, with a durability bar below half. */
 public class ArmorBarRenderer {
     public static final EquipmentSlot[] ARMOR_SLOTS = new EquipmentSlot[] { EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET };
 
-    public static Map<String, String> configuredPrefixes = Map.ofEntries(
-        Map.entry("minecraft:diamond", "diamond"),
-        Map.entry("betterend:thallasium", "diamond"),
-        Map.entry("betterend:terminite", "diamond"),
-        Map.entry("deeperdarker:resonarium", "diamond"),
-        Map.entry("minecraft:netherite", "netherite"),
-        Map.entry("minecraft:iron", "iron"),
-        Map.entry("minecraft:chainmail", "iron"),
-        Map.entry("minecraft:gold", "gold"),
-        Map.entry("minecraft:leather", "leather"),
-        Map.entry("minecraft:elytra", "elytra"),
-        Map.entry("aether:zanite", "zanite"),
-        Map.entry("aether:gravitite", "gravitite"),
-        Map.entry("aether:phoenix", "phoenix"),
-        Map.entry("aether:neptune", "neptune"),
-        Map.entry("aether:valkyrie", "valkyrie"),
-        Map.entry("aether:obsidian", "obsidian"),
-        Map.entry("create:copper", "copper_diving"),
-        Map.entry("create:netherite", "netherite_diving"),
-        Map.entry("create:cardboard", "cardboard")
-    );
+    private static final int BLACK = 0xFF000000, GREEN = 0xFF00FF00, ORANGE = 0xFFFFA500, RED = 0xFFFF0000;
 
-    private static ResourceLocation getTextureForItem(Item item) {
-        var itemID = BuiltInRegistries.ITEM.getKey(item).toString();
-        var path = "iron";
+    // what the last frame drew, for the playtests
+    public static long framesDrawn;
+    public static int lastIcons, lastBars, lastY;
 
-        for (var prefix : configuredPrefixes.entrySet()) {
-            if (itemID.contains(prefix.getKey()))
-            {
-                path = prefix.getValue();
-                break;
-            }
-        }
+    /** Survival HUD shown: not hidden with F1, a player's view, and a game mode with health. */
+    public static boolean shouldRender() {
+        var minecraft = Minecraft.getInstance();
+        //? if >=26.3 {
+        boolean hidden = minecraft.gui.hud.isHidden();
+        //?} else {
+        /*boolean hidden = minecraft.options.hideGui;
+        *///?}
+        return !hidden && minecraft.getCameraEntity() instanceof Player
+            && minecraft.gameMode != null && minecraft.gameMode.canHurtPlayer();
+    }
 
-        #if mc >= 211
-        return VersionUtils.resource("immersivearmorhud", path);
-        #else
-        return VersionUtils.resource("immersivearmorhud", "textures/gui/sprites/" + path + ".png");
-        #endif
+    public static boolean rightAligned() {
+        return AllConfigs.client() != null && AllConfigs.client().rightAligned.get();
+    }
+
+    /**
+     * Where the row goes in the game's own HUD layout (Fabric; NeoForge and Forge keep count of the rows themselves):
+     * on the left above the hearts and the armor points, on the right above the food and the air bubbles.
+     */
+    public static int vanillaTop(int guiHeight) {
+        var player = Minecraft.getInstance().player;
+        if (player == null || rightAligned()) return guiHeight - 59;
+
+        float health = Math.max(player.getMaxHealth(), player.getHealth());
+        int rows = Math.max(Mth.ceil((health + Mth.ceil(player.getAbsorptionAmount())) / 2f / 10f), 1);
+        int rowHeight = Math.max(10 - (rows - 2), 3);
+        int top = guiHeight - 39 - (rows - 1) * rowHeight - 10;
+        return player.getArmorValue() > 0 ? top - 10 : top;
     }
 
     private static float getDurabilityPercentage(ItemStack stack) {
-        int maxDurability = getMaxDamage(stack.getItem(), stack);
-        int currentDurability = stack.getDamageValue();
-
-        return 1f - (currentDurability / (float)maxDurability);
-    }
-
-    private static int getMaxDamage(Item item, ItemStack stack) {
-        #if mc >= 211
-        return (Integer) stack.getOrDefault(DataComponents.MAX_DAMAGE, 0);
-        #else
-        return item.getMaxDamage();
-        #endif
+        int maxDurability = stack.getMaxDamage();
+        if (!stack.isDamageableItem() || maxDurability <= 0) return 1f;
+        return 1f - (stack.getDamageValue() / (float) maxDurability);
     }
 
     private static int getDurabilityColor(float durability) {
-        if (durability > 0.51) return ColorUtils.color(0, 255, 0);
-        if (durability > 0.25) return ColorUtils.color(255, 165, 0);
-        return ColorUtils.color(255, 0, 0);
+        if (durability > 0.51) return GREEN;
+        if (durability > 0.25) return ORANGE;
+        return RED;
     }
 
-    public static boolean render(GuiGraphics graphics, int vanillaHeight) {
+    /** Draws the row with its top at {@code vanillaHeight} (plus the config's offset). True when anything was drawn. */
+    public static boolean render(GuiGraphicsExtractor graphics, int vanillaHeight) {
         var client = Minecraft.getInstance();
         var player = client.player;
-        var level = client.level;
-        if (player == null || level == null)
+        if (player == null || client.level == null || AllConfigs.client() == null)
             return false;
 
         boolean rightAligned = AllConfigs.client().rightAligned.get();
         int yOffset = AllConfigs.client().yOffset.get();
         int xOffset = AllConfigs.client().xOffset.get();
-
         int screenWidth = graphics.guiWidth();
 
-        int slotOffset = 0;
-        boolean flag = false;
+        int slotOffset = 0, bars = 0;
+        int y = yOffset + vanillaHeight;
 
         for (int i = 0; i < ARMOR_SLOTS.length; i++) {
-            var slot = ARMOR_SLOTS[i];
-            ItemStack stack = player.getItemBySlot(slot);
-            if (!stack.isEmpty()) {
-                flag = true;
-                int u = i * 8;
-                int x = (rightAligned ? 149 : 0) + xOffset + (screenWidth / 2) - 91 + (slotOffset * 8);
-                int y = yOffset + vanillaHeight;
+            ItemStack stack = player.getItemBySlot(ARMOR_SLOTS[i]);
+            if (stack.isEmpty()) continue;
 
-                #if mc >= 215
-                graphics.blitSprite(RenderType::guiTextured, getTextureForItem(stack.getItem()), 33, 9, u, 0, x, y, 8, 8);
-                #elif mc >= 211
-                graphics.blitSprite(getTextureForItem(stack.getItem()), 33, 9, u, 0, x, y, 8, 8);
-                #else
-                graphics.blit(getTextureForItem(stack.getItem()), x, y, 8, 8, u, 0, 8, 8, 33, 9);
-                #endif
+            int u = i * 8;
+            int x = (rightAligned ? 149 : 0) + xOffset + (screenWidth / 2) - 91 + (slotOffset * 8);
+            Identifier texture = ArmorHUDResourceListener.textureFor(stack.getItem());
 
-                float durability = getDurabilityPercentage(stack);
-                if (durability < 0.5f) {
-                    int barWidth = (int) (6 * durability);
-                    int color = getDurabilityColor(durability);
+            //? if >=26.1 {
+            graphics.blitSprite(RenderPipelines.GUI_TEXTURED, texture, 33, 9, u, 0, x, y, 8, 8);
+            //?}
+            //? if >=1.21 <26.1 {
+            /*graphics.blitSprite(texture, 33, 9, u, 0, x, y, 8, 8);
+            *///?}
+            //? if <1.21 {
+            /*graphics.blit(texture, x, y, 8, 8, (float) u, 0f, 8, 8, 33, 9);
+            *///?}
 
-                    graphics.fill(x + 1, y + 7, x + 8, y + 8, ColorUtils.color(0, 0, 0));
-                    graphics.fill(x + 1, y + 7, x + 2 + barWidth, y + 8, color);
-                }
-
-                slotOffset++;
+            float durability = getDurabilityPercentage(stack);
+            if (durability < 0.5f) {
+                int barWidth = (int) (6 * durability);
+                graphics.fill(x + 1, y + 7, x + 8, y + 8, BLACK);
+                graphics.fill(x + 1, y + 7, x + 2 + barWidth, y + 8, getDurabilityColor(durability));
+                bars++;
             }
+
+            slotOffset++;
         }
 
-        return flag;
+        if (slotOffset > 0) framesDrawn++;
+        lastIcons = slotOffset;
+        lastBars = bars;
+        lastY = y;
+        return slotOffset > 0;
     }
 }
