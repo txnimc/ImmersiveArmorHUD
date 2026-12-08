@@ -11,7 +11,6 @@ import toni.immersivearmorhud.foundation.ArmorHUDResourceListener;
 import toni.immersivearmorhud.foundation.config.AllConfigs;
 
 //? if >=26.1 {
-import net.minecraft.client.renderer.RenderPipelines;
 //?}
 
 /** Draws one 8x8 icon for each armor piece worn, in a row above the health (or food) bar, with a durability bar below half. */
@@ -91,7 +90,7 @@ public class ArmorBarRenderer {
             Identifier texture = ArmorHUDResourceListener.textureFor(stack.getItem());
 
             //? if >=26.1 {
-            graphics.blitSprite(RenderPipelines.GUI_TEXTURED, texture, 33, 9, u, 0, x, y, 8, 8);
+            graphics.blitSprite(net.minecraft.client.gui.GuiPipeline.TEXTURED, texture, 33, 9, u, 0, x, y, 8, 8);
             //?}
             //? if >=1.21 <26.1 {
             /*graphics.blitSprite(texture, 33, 9, u, 0, x, y, 8, 8);
