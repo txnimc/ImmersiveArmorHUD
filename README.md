@@ -46,4 +46,4 @@ that entry.
 
 ## License
 
-[Toni's MMC License](LICENSE.md). Thanks to PINPAL for the Create icons.
+[ol1v3's MMC License](LICENSE.md). Thanks to PINPAL for the Create icons.
