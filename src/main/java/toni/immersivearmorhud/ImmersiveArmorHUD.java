@@ -1,7 +1,6 @@
 package toni.immersivearmorhud;
 
 import toni.immersivearmorhud.platform.Platform;
-import toni.immersivearmorhud.playtest.PlaytestBoot;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -22,7 +21,6 @@ public final class ImmersiveArmorHUD {
 
     public static void init(Platform platform) {
         Platform.set(platform);
-        PlaytestBoot.init();
         LOG.info("{} loaded on {}", NAME, platform.loader());
     }
 }
